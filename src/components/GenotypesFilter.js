@@ -34,9 +34,9 @@ class GenotypesFilter extends Component {
                 <div className="vf-form__item vf-stack vf-stack--200">
                     <label className="vf-form__label">Organism / Assembly:</label>
                     <select name="species" value={this.props.species} onChange={this.handleInputChange} className="vf-form__select">
-                        {/* TODO fetch species, assemblies, and default locations automatically */}
-                        <option value="ecaballus_20">Horse / EquCab2.0</option>
-
+                        {this.props.allSpecies.map(record => (
+                            <option key={record.name} value={record.name}>{record.displayName}</option>
+                        ))}
                     </select>
                 </div>
                 <div className="vf-form__item vf-stack vf-stack--200">

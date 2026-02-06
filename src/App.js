@@ -8,6 +8,7 @@ class App extends Component {
     constructor(props) {
         super(props);
         this.state = {
+            allSpecies: [],
             species: "ecaballus_20",
             location: "1:3000000-3100000",
             studies: [],
@@ -25,12 +26,14 @@ class App extends Component {
     }
 
     componentDidMount() {
-        this._fetchData();
+        this._fetchSpecies();
+        this._fetchStudies();
+        this._fetchVariants();
     }
 
     handleSpeciesChange(species) {
-        this.setState({species});
         this._fetchStudies();
+        this.setState({species});
     }
 
     handleLocationChange(location) {
@@ -68,16 +71,32 @@ class App extends Component {
         }
     }
 
-    _fetchData() {
-        this._fetchStudies();
-        this._fetchVariants();
+    _fetchSpecies() {
+        fetch("https://www.ebi.ac.uk/eva/webservices/rest/v1/meta/species/list")
+        .then(response => response.json())
+        .then(speciesResults => {
+            const allSpecies = speciesResults.response[0].result.map(record => {
+                const taxonomyName = record.taxonomyEvaName;
+                const displayName = `${taxonomyName.substr(0, 1).toUpperCase()}${taxonomyName.substr(1)} / ${record.assemblyName}`;
+                const name = `${record.taxonomyCode}_${record.assemblyCode}`;
+                return {displayName: displayName, name: name};
+            });
+            this.setState({allSpecies});
+        },
+        error => {
+            this.setState({
+                isLoaded: true,
+                error: error
+            })
+        });
     }
 
     _fetchStudies() {
-        this.setState({isLoaded: false});
+        // this.setState({isLoaded: false});
         fetch(`https://www.ebi.ac.uk/eva/webservices/rest/v1/meta/studies/list?species=${this.state.species}`)
         .then(response => response.json())
         .then(studiesResult => {
+            console.log(studiesResult);
             const studyIds = studiesResult.response[0].result.map(item => item.studyId);
             // default to all studies selected
             this.setState({
@@ -133,6 +152,7 @@ class App extends Component {
             <div className="vf-sidebar vf-sidebar--start">
                 <div className="vf-sidebar__inner">
                         <GenotypesFilter
+                            allSpecies={this.state.allSpecies}
                             species={this.state.species} onSpeciesChange={this.handleSpeciesChange}
                             location={this.state.location} onLocationChange={this.handleLocationChange}
                             studies={this.state.studies} selectedStudies={this.state.selectedStudies}
